@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Desktop renderer bridge 聚合平台、远端 attachment 与启动编排契约。 */
 import { DatabaseStartupAdmission } from "./databaseStartupAdmission.js";
 import { createRoot } from "react-dom/client";
 import { useEffect } from "react";
@@ -9,6 +10,7 @@ import {
   registerBaseWorkspaceServices,
   registerRemoteWorkspaceSession,
   createRemoteWorkspaceDisconnectedError,
+  installDocumentHiddenMotionPause,
   playTaskNotificationSound,
   setStreamClientId,
 } from "@zcode/ui";
@@ -27,7 +29,8 @@ import type { Locale } from "@zcode/shared";
 import type { IServiceAccessor } from "@zcode/services";
 import { createDesktopPlatform } from "./desktopPlatform.js";
 import { startPerformanceTimelineCleanup } from "./performanceTimelineCleanup.js";
-import { buildRemoteWorkspaceSessionServices } from "./remoteWorkspaceSessionServices.js";
+import { buildRemoteWorkspaceSessionServicesForRegistration } from "./remoteWorkspaceSessionServices.js";
+import { handleSourceSettingsServicePortMessage } from "./sourceSettingsServicePortBridge.js";
 import {
   notifyRemoteWorkspaceServicePortReady,
   parseRemoteWorkspaceServicePortMessage,
@@ -106,8 +109,11 @@ document.documentElement.classList.toggle("platform-windows-desktop", isWindowsD
 // 会把标题栏点击区一起拦截。给桌面 Linux 根节点打平台标记，让 UI overlay 能只在 Linux 避开标题栏。
 document.documentElement.classList.toggle("platform-linux-desktop", isLinuxDesktop);
 const isLocalDevelopmentRuntime =
-  (globalThis as typeof globalThis & { __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean })
-    .__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+  (
+    globalThis as typeof globalThis & {
+      __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
+    }
+  ).__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
@@ -144,6 +150,8 @@ const desktopPlatform = createDesktopPlatform({ isLocalDevelopmentRuntime });
  */
 // 之前用匿名函数注册 addEventListener("message")，reload/HMR 时会重复注册，
 // 导致多次 createRoot 在同一 DOM 节点上挂载。用 flag 防止重复初始化。
+// 窗口 hidden 时禁用 CSS 动画，避免 DocumentTimeline 持有已卸载的 DOM 子树。
+installDocumentHiddenMotionPause();
 let appInitialized = false;
 const databaseStartupAdmission = new DatabaseStartupAdmission();
 const appRoot = createRoot(document.getElementById("root")!);
@@ -179,21 +187,21 @@ function enterAppIfPrepared(): void {
   if (port) initializeBusinessRoot(port);
 }
 const firstStartupStateTimer = setTimeout(() => {
-        if (databaseStartupAdmission.state) return;
-        const now = Date.now();
-        databaseStartupAdmission.state = {
-          schemaVersion: 1,
-          startupId: "unavailable",
-          attemptId: "startup-channel-unavailable",
-          sequence: 0,
-          startedAt: rendererStartedAt,
-          updatedAt: now,
-          phase: "failed",
-          errorCode: "startup_status_timeout",
-          disk: [],
-        };
-        renderDatabaseStartup();
-      }, 30_000);
+  if (databaseStartupAdmission.state) return;
+  const now = Date.now();
+  databaseStartupAdmission.state = {
+    schemaVersion: 1,
+    startupId: "unavailable",
+    attemptId: "startup-channel-unavailable",
+    sequence: 0,
+    startedAt: rendererStartedAt,
+    updatedAt: now,
+    phase: "failed",
+    errorCode: "startup_status_timeout",
+    disk: [],
+  };
+  renderDatabaseStartup();
+}, 30_000);
 
 function registerRemoteWorkspaceServicePort(params: RemoteWorkspaceServicePortRegistration) {
   if (!baseServicesForRemoteSessions) {
@@ -202,12 +210,18 @@ function registerRemoteWorkspaceServicePort(params: RemoteWorkspaceServicePortRe
 
   const remoteConnection = createMessagePortServiceConnection(params.port);
   const remoteServices = remoteConnection.services;
-  const services = buildRemoteWorkspaceSessionServices(
-    baseServicesForRemoteSessions,
+  const services = buildRemoteWorkspaceSessionServicesForRegistration({
+    baseServices: baseServicesForRemoteSessions,
     remoteServices,
-  );
+    targetKind: params.target.kind,
+    sourceServerId: params.sourceServerId,
+  });
   registerRemoteWorkspaceSession({
     sessionId: params.sessionId,
+    ...(params.sourceServerId ? { sourceServerId: params.sourceServerId } : {}),
+    ...(params.workspacePath ? { workspacePath: params.workspacePath } : {}),
+    ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
+    ...(params.workspacePurpose ? { workspacePurpose: params.workspacePurpose } : {}),
     target: params.target,
     services,
     dispose: (reason) =>
@@ -259,6 +273,8 @@ function handleServicePortMessage(event: MessageEvent): void {
     return;
   }
 
+  if (handleSourceSettingsServicePortMessage(event)) return;
+
   const remoteWorkspacePort = parseRemoteWorkspaceServicePortMessage(event);
   if (remoteWorkspacePort) {
     if (!baseServicesForRemoteSessions) {
@@ -286,7 +302,9 @@ function handleServicePortMessage(event: MessageEvent): void {
 
 function initializeBusinessRoot(port: MessagePort): void {
   appInitialized = true;
-  const services = connectViaMessagePort(port);
+  const services = connectViaMessagePort(port, {
+    sourceServerManagementService: true,
+  });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);
   flushPendingRemoteWorkspaceServicePorts();
@@ -326,5 +344,3 @@ function initializeBusinessRoot(port: MessagePort): void {
 window.addEventListener("message", handleServicePortMessage);
 renderDatabaseStartup();
 sendStartupControl({ action: "snapshot" });
-
-

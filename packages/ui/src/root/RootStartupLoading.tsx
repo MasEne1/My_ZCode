@@ -25,6 +25,31 @@ export function RootStartupLoading({ label, children, busy = true }: RootStartup
 }
 
 /** 初始化与引导共用品牌图标;隐私定制:去掉原 Z 标志的壳与动画,只保留素图标。 */
-export function ZCodeStartupLogoBadge(_props: { animated?: boolean }) {
-  return <img src={brandIcon} alt="" className="size-20 rounded-2xl" aria-hidden="true" />;
+export function ZCodeStartupLogoBadge({
+  size = "default",
+}: {
+  animated?: boolean;
+  size?: "default" | "titlebar";
+}) {
+  if (size === "titlebar") {
+    return (
+      <img
+        src={brandIcon}
+        alt=""
+        data-desktop-logo-badge="true"
+        className="pointer-events-none size-5 select-none"
+        aria-hidden="true"
+        draggable={false}
+      />
+    );
+  }
+  return (
+    <img
+      src={brandIcon}
+      alt=""
+      className="size-20 rounded-2xl"
+      aria-hidden="true"
+      draggable={false}
+    />
+  );
 }

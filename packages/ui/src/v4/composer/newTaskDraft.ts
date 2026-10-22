@@ -1,6 +1,6 @@
 import type { ModelSelectionView } from "@zcode/services";
 import { readComposerRecent, resolveDraftInitialModelSelection } from "@/lib/composerRecent.js";
-import type { V4ComposerDraft } from "@/v4/composer/composerDraftStore.js";
+import type { V4ComposerDraft, ComposerScope } from "@/v4/composer/composerDraftStore.js";
 
 /** 新任务草稿初始化；保留 Recent 原意图，由公共 View 解析有效选择。 */
 export function initializeNewTaskDraft(
@@ -8,11 +8,11 @@ export function initializeNewTaskDraft(
   workspacePath: string,
   workspaceIdentity: string | undefined,
   view: ModelSelectionView,
+  scope?: ComposerScope,
 ): V4ComposerDraft {
-  const recent = readComposerRecent(workspacePath, workspaceIdentity);
+  const recent = readComposerRecent(workspacePath, workspaceIdentity, undefined, scope);
   return {
     ...draft,
-    initializeFromNewTask: undefined,
     mode: recent?.mode === "plan" ? "build" : (recent?.mode ?? "build"),
     planEnabled: false,
     modelSelection:
