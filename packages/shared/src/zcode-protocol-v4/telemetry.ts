@@ -1,7 +1,25 @@
 import { z } from "zod";
-import { sanitizeTelemetrySkillName } from "../telemetry.js";
+import { redactTelemetryText } from "../telemetryRedaction.js";
 import { zcodeSyntheticUserMessageSourceSchema } from "../zcode-protocol-legacy-types.js";
 import { timestampSchema } from "./core.js";
+
+// 上游的 shared/src/telemetry.ts 已随分支遥测裁剪删除；协议 schema 校验所需的
+// skillName 收敛规则（有界、安全字符、无脱敏改写）在此就地内联，行为与上游一致。
+const MAX_TELEMETRY_SKILL_NAME_LENGTH = 64;
+const TELEMETRY_SKILL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
+
+function sanitizeTelemetrySkillName(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length > MAX_TELEMETRY_SKILL_NAME_LENGTH ||
+    !TELEMETRY_SKILL_NAME_PATTERN.test(value) ||
+    redactTelemetryText(value) !== value
+  ) {
+    return "unknown";
+  }
+  return value;
+}
 
 const factBaseFields = {
   /** 会话创建期采用的 App Memory 开关，不表示记忆读写结果。 */

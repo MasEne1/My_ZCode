@@ -229,8 +229,6 @@ export function registerRemoteIpcHandlers(options: {
     });
   });
   registerWebRemoteControlIpcHandlers({
-    // 分支已移除遥测管线：手机远程控制的 usage 事件在此丢弃，仅保留控制面功能。
-    reportRemoteUsageEvent: () => {},
     webRemoteControlManager: options.webRemoteControlManager,
   });
   ipcMain.on(PlatformChannels.OAuthRegisterState, (event, payload: unknown) => {

@@ -1127,6 +1127,32 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
   rebuildMenu();
 }
 
+/**
+ * Windows 打包环境的本地完整性诊断：启动阶段静默检查随包 provider runtime 是否缺失，
+ * 只落主进程日志（本地功能，非遥测），便于从用户日志确认安装资源是否损坏。
+ */
+function logWindowsBundledRuntimeIntegrityDiagnostic() {
+  if (process.platform !== "win32" || !app.isPackaged) {
+    return;
+  }
+
+  const binaryPaths = {
+    glm: resolveBundledGlmBinaryPath(),
+  };
+  const missingProviders = Object.entries(binaryPaths)
+    .filter(([, binaryPath]) => !binaryPath)
+    .map(([provider]) => provider);
+  if (missingProviders.length === 0) {
+    return;
+  }
+
+  logger.warn(
+    `[startup] Windows bundled runtime missing providers: ${missingProviders.join(", ")} resources=${JSON.stringify(
+      snapshotWindowsPackagedResources(process.resourcesPath),
+    )}`,
+  );
+}
+
 function rebuildMenu() {
   void Promise.all([resolveZCodeEndpointSelection(), mainSettingService.get()]).then(
     ([zcodeEndpointSelection, settings]) => {
@@ -1321,7 +1347,6 @@ app.on("second-instance", (_event, argv, _workingDirectory, additionalData) => {
             (() => getApplicationWindowsExcludingCuaIndicator()[0] ?? null),
         }),
       resolveApplicationWindow: () => getApplicationWindowsExcludingCuaIndicator()[0] ?? null,
-      logger,
       workspaceConfirmationCopy: resolveExternalWorkspaceConfirmationCopy(),
     })
   ) {

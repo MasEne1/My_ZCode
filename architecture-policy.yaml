@@ -886,3 +886,76 @@ exceptions:
       - packages/ui/src/settings/DynamicWorkflowModeSetting.tsx
       - packages/ui/src/store/dynamicWorkflowAvailabilityStore.ts
     reason: Admitted upstream files edited only to let the user's dynamic workflow mode choice always win and keep the settings row visible; adopting packages/shared/src and packages/ui/src needs a separate module boundary refactor.
+  - id: merge-upstream-v3.16-privacy-adapted-files
+    rule: unmanaged-new-file
+    paths:
+      - apps/zcode-cli/packages/adapters/src/model/request-security-edition/index.ts
+      - apps/zcode-cli/packages/adapters/src/model/request-security-edition/recovery.ts
+      - apps/zcode-cli/packages/telemetry/src/request-security-edition/index.ts
+      - packages/desktop/src/host/cronBotDelivery.ts
+      - packages/desktop/src/host/hostServiceResourceTelemetry.ts
+      - packages/desktop/src/host/remoteWorkspaceRpcContract.ts
+      - packages/desktop/src/main/desktopWebRemoteControlIpc.ts
+      - packages/desktop/src/main/processResourceSystemWindowEvent.ts
+      - packages/desktop/src/main/processResourceWindowEvent.ts
+      - packages/desktop/src/main/request-security-edition/index.ts
+      - packages/desktop/src/main/webRemoteControlManager.ts
+      - packages/desktop/src/main/webRemoteControlSharedHostAttachments.ts
+      - packages/desktop/wdio.conf.ts
+      - packages/services/src/bots/botConfigHelpers.ts
+      - packages/services/src/bots/bots.ts
+      - packages/services/src/bots/botsService.ts
+      - packages/services/src/bots/channelRuntime.ts
+      - packages/services/src/bots/commandOrder.ts
+      - packages/services/src/bots/commandParser.ts
+      - packages/services/src/bots/config.ts
+      - packages/services/src/bots/feishuChannelRuntime.ts
+      - packages/services/src/bots/messages.ts
+      - packages/services/src/bots/modelSelectionHelpers.ts
+      - packages/services/src/bots/providers/feishuAppRegistration.ts
+      - packages/services/src/bots/providers/feishuProvider.ts
+      - packages/services/src/bots/providers/providerRequest.ts
+      - packages/services/src/bots/providers/telegramProvider.ts
+      - packages/services/src/bots/providers/types.ts
+      - packages/services/src/bots/providers/webhookProvider.ts
+      - packages/services/src/bots/providers/weixinProvider.ts
+      - packages/services/src/bots/providers/weixinRegistration.ts
+      - packages/services/src/bots/replyFormatter.ts
+      - packages/services/src/bots/repo.ts
+      - packages/services/src/bots/statusFormatting.ts
+      - packages/services/src/bots/storageMigration.ts
+      - packages/services/src/bots/telegramChannelRuntime.ts
+      - packages/services/src/bots/weixinChannelRuntime.ts
+      - packages/services/src/bots/workspaceHelpers.ts
+      - packages/services/src/session/sessionModeOptions.ts
+      - packages/shared/src/bots.ts
+      - packages/shared/src/request-security-edition/index.ts
+      - packages/shared/src/request-security-edition/policy.ts
+      - packages/shared/src/request-security-edition/verification-policy.ts
+      - packages/shared/src/sessionCreateSource.ts
+      - packages/shared/src/web-remote-control.ts
+      - packages/ui/src/BotsDialog.tsx
+      - packages/ui/src/BotsDialog/BotSummaryCard.tsx
+      - packages/ui/src/BotsDialog/ProviderSettingsCard.tsx
+      - packages/ui/src/BotsDialog/WorkspaceAccessCard.tsx
+      - packages/ui/src/BotsDialog/shared.tsx
+      - packages/ui/src/WindowsCaptionMenuButton.tsx
+      - packages/ui/src/WorkspaceWebRemoteControlTrigger.tsx
+      - packages/ui/src/assets/channel-icons/index.ts
+      - packages/ui/src/botsUi.ts
+      - packages/ui/src/highspeed/HighspeedShareNoticeCard.tsx
+      - packages/ui/src/lib/conversationTelemetryParityScenarioDefinitions.ts
+      - packages/ui/src/lib/conversationTelemetryParityStateE2E.ts
+      - packages/ui/src/lib/zcodeTaskUsageFallback.ts
+      - packages/ui/src/request-security-edition/claim.ts
+      - packages/ui/src/request-security-edition/errors.ts
+      - packages/ui/src/request-security-edition/index.ts
+      - packages/ui/src/request-security-edition/messages.ts
+      - packages/ui/src/request-security-edition/parity.ts
+      - packages/ui/src/root/botsTaskBroadcast.ts
+      - packages/ui/src/root/botsTaskStreamBroadcast.ts
+      - packages/ui/src/root/useBotBroadcastEffects.ts
+      - packages/ui/src/sidebar-activity/SidebarBottomActivity.tsx
+      - packages/ui/src/v4/ConversationBackgroundWorks.tsx
+      - packages/ui/src/v4/OffPeakNewTaskEntry.tsx
+    reason: 合并上游 v3.14.3/v3.15.1（含 sync 至 v3.16.2）引入的新文件；其中一部分按分支隐私原则做了裁剪（遥测/ARMS、会话分享、营销触达、自动更新、品牌替换），目录结构与上游布局保持一致，整模块接管（bots、request-security-edition、web 远控等）留待单独的模块边界重构。

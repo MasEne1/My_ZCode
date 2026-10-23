@@ -570,11 +570,18 @@ export interface EmbeddedBrowserSitePermissionResetRequest {
   origin: string;
 }
 
+/**
+ * 远程连接发起方式标记：上游原在遥测模块中定义；本分支遥测已移除，
+ * 该标记仍描述连接请求本身的新建/重连/恢复语义，故保留为纯类型。
+ */
+export type RemoteWorkspaceConnectTrigger = "new" | "reconnect" | "restore";
+
 export interface ConnectRemoteRequest {
   target: RemoteTarget;
   requestId?: string;
   workspacePath?: string;
   workspaceIdentity?: string;
+  connectTrigger?: RemoteWorkspaceConnectTrigger;
   confirmSourceServerInstall?: boolean;
 }
 
