@@ -2,6 +2,7 @@ import type { createDocumentImporter } from "#office/adapters/files.ts";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { McpServer, ResourceTemplate } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ZodRawShapeCompat } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { z } from "zod";
 import {
   ASSET_PREFIX,
@@ -127,7 +128,10 @@ export function createOfficeServer({
       name,
       {
         description: config.description,
-        inputSchema: config.input,
+        // Bugfix: MCP SDK registerTool 的 inputSchema 需要 ZodRawShapeCompat（Record<string, AnySchema>），
+        // 而 zod v4 的 z.ZodRawShape 泛型推导产物（$ZodType<unknown, unknown>）无法直接赋值；
+        // 运行时就是同一份 zod 形状对象，这里仅在类型层桥接。
+        inputSchema: config.input as unknown as ZodRawShapeCompat,
         annotations: { readOnlyHint: config.readOnly ?? true },
         _meta: {
           ui: config.panel
