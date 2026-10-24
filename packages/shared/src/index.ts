@@ -78,6 +78,8 @@ export * from "./errors.js";
 export * from "./validation.js";
 export * from "./api.js";
 export * from "./zcode-protocol/index.js";
+// 上游由已删除的 telemetry.ts 导出；本分支该收敛规则移入 v4 协议模块，此处保持 barrel 形态不变。
+export { sanitizeTelemetrySkillName } from "./zcode-protocol-v4/telemetry.js";
 export * from "./account-provider-state.js";
 // re-home：旧协议承重面的幸存文件（消费者继续走 barrel，零感知）
 export * from "./zcode-protocol-legacy-types.js";

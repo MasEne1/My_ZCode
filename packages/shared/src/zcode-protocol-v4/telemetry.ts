@@ -8,7 +8,8 @@ import { timestampSchema } from "./core.js";
 const MAX_TELEMETRY_SKILL_NAME_LENGTH = 64;
 const TELEMETRY_SKILL_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/u;
 
-function sanitizeTelemetrySkillName(value: unknown): string {
+// bootstrap 的 conversation-telemetry-facts 也复用同一收敛规则，故随模块一并导出。
+export function sanitizeTelemetrySkillName(value: unknown): string {
   if (
     typeof value !== "string" ||
     value.length === 0 ||
