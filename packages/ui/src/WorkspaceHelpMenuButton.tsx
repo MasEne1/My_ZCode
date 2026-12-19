@@ -1,3 +1,4 @@
+import { PreinstalledToolsDialog } from "@/preinstalled-tools/index.js";
 import { useState } from "react";
 import { DesktopCommandIds } from "@zcode/shared";
 import {
@@ -8,6 +9,7 @@ import {
   ActivityIcon,
   BookOpenIcon,
   CircleHelpIcon,
+  CopyIcon,
   DownloadIcon,
   InfoIcon,
   UsersIcon,
@@ -27,6 +29,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
+import { toast } from "@/components/ui/toast.js";
 
 export function WorkspaceHelpMenuButton({
   className,
@@ -42,6 +45,7 @@ export function WorkspaceHelpMenuButton({
   const { intl } = useZCodeIntl();
   const platform = usePlatform();
   const [open, setOpen] = useState(false);
+  const [preinstalledToolsOpen, setPreinstalledToolsOpen] = useState(false);
   const { url: vulnerabilityReportUrl, loading: vulnerabilityReportLoading } =
     useVulnerabilityReportUrl(open);
   const helpMenuLabel = intl.formatMessage({ id: "workspaceHeader.help.menu" });
@@ -49,6 +53,7 @@ export function WorkspaceHelpMenuButton({
     platform,
     intl,
   });
+
   const handleOpenCommunity = () => {
     void platform.openCommunity();
   };
@@ -60,77 +65,109 @@ export function WorkspaceHelpMenuButton({
     void platform.executeDesktopCommand(DesktopCommandIds.ShowAbout);
   };
 
+  const handleCopyDeviceMid = async () => {
+    try {
+      const deviceMid = platform.getDeviceId();
+      if (!deviceMid || typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        throw new Error("clipboard unavailable");
+      }
+      await navigator.clipboard.writeText(deviceMid);
+      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopied" }));
+    } catch {
+      toast(intl.formatMessage({ id: "workspaceHeader.help.deviceMidCopyFailed" }));
+    }
+  };
+
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <ControlHintTooltip title={helpMenuLabel} side="bottom">
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-md"
-            // Settings 页会把帮助按钮绝对定位在 Electron 顶部拖拽区上方。
-            // 只依赖外层容器 no-drag 时，真实 trigger 仍可能被标题栏 drag 区吞掉点击。
-            className={cn(
-              "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
-              className,
-            )}
-            aria-label={helpMenuLabel}
-            data-testid={TID_WORKSPACE_HELP_MENU_TRIGGER}
-          >
-            <CircleHelpIcon className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-      </ControlHintTooltip>
-      <DropdownMenuContent
-        align="end"
-        className="min-w-0 w-max [&_[data-slot=dropdown-menu-item]]:pr-6"
-      >
-        <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
-          <BookOpenIcon className="size-4" />
-          {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={handleOpenCommunity}>
-          <UsersIcon className="size-4" />
-          {intl.formatMessage({ id: "workspaceHeader.help.community" })}
-        </DropdownMenuItem>
-        {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
-          <DropdownMenuItem
-            disabled={vulnerabilityReportLoading}
-            aria-busy={vulnerabilityReportLoading}
-            onSelect={
-              vulnerabilityReportUrl
-                ? () => platform.openExternal(vulnerabilityReportUrl)
-                : undefined
-            }
-          >
-            <ShieldAlertIcon className="size-4" />
-            {intl.formatMessage({ id: "workspaceHeader.help.reportVulnerability" })}
-          </DropdownMenuItem>
-        ) : null}
-        {/* Windows/Linux 没有原生菜单栏，自绘标题栏箭头菜单也已下线，
-            资源管理器只能从这里进；Web 端没有该窗口，不渲染。 */}
-        {isDesktop ? (
-          <>
-            <DropdownMenuSeparator />
-            {/* 独立导出入口曾被移除；复用原菜单动作，保持打包、系统定位与提示一致。 */}
-            <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
-              <DownloadIcon className="size-4" />
-              {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              data-testid={TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER}
-              onSelect={handleOpenResourceManager}
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
+        <ControlHintTooltip title={helpMenuLabel} side="bottom">
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-md"
+              // Settings 页会把帮助按钮绝对定位在 Electron 顶部拖拽区上方。
+              // 只依赖外层容器 no-drag 时，真实 trigger 仍可能被标题栏 drag 区吞掉点击。
+              className={cn(
+                "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
+                className,
+              )}
+              aria-label={helpMenuLabel}
+              data-testid={TID_WORKSPACE_HELP_MENU_TRIGGER}
             >
-              <ActivityIcon className="size-4" />
-              {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
+              <CircleHelpIcon className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        </ControlHintTooltip>
+        <DropdownMenuContent
+          align="end"
+          className="min-w-0 w-max [&_[data-slot=dropdown-menu-item]]:pr-6"
+        >
+          <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
+            <BookOpenIcon className="size-4" />
+            {intl.formatMessage({ id: "workspaceHeader.help.docs" })}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleOpenCommunity}>
+            <UsersIcon className="size-4" />
+            {intl.formatMessage({ id: "workspaceHeader.help.community" })}
+          </DropdownMenuItem>
+          {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
+            <DropdownMenuItem
+              disabled={vulnerabilityReportLoading}
+              aria-busy={vulnerabilityReportLoading}
+              onSelect={
+                vulnerabilityReportUrl
+                  ? () => platform.openExternal(vulnerabilityReportUrl)
+                  : undefined
+              }
+            >
+              <ShieldAlertIcon className="size-4" />
+              {intl.formatMessage({ id: "workspaceHeader.help.reportVulnerability" })}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={handleShowAbout}>
-              <InfoIcon className="size-4" />
-              {intl.formatMessage({ id: "titleBar.menu.help.about" })}
-            </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          ) : null}
+          {/* Windows/Linux 没有原生菜单栏，自绘标题栏箭头菜单也已下线，
+            资源管理器只能从这里进；Web 端没有该窗口，不渲染。 */}
+          {isDesktop ? (
+            <>
+              <DropdownMenuSeparator />
+              {/* 独立导出入口曾被移除；复用原菜单动作，保持打包、系统定位与提示一致。 */}
+              <DropdownMenuItem onSelect={helpMenuActions.exportLogs}>
+                <DownloadIcon className="size-4" />
+                {intl.formatMessage({ id: "titleBar.menu.help.exportLogs" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleCopyDeviceMid}>
+                <CopyIcon className="size-4" />
+                {intl.formatMessage({ id: "workspaceHeader.help.copyDeviceMid" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-testid={TID_WORKSPACE_HELP_MENU_RESOURCE_MANAGER}
+                onSelect={handleOpenResourceManager}
+              >
+                <ActivityIcon className="size-4" />
+                {intl.formatMessage({ id: "titleBar.menu.help.resourceManager" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                data-testid="workspace-help-menu-preinstalled-tools"
+                onSelect={() => setPreinstalledToolsOpen(true)}
+              >
+                <DownloadIcon className="size-4" />
+                {intl.formatMessage({ id: "preinstalledTools.title" })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleShowAbout}>
+                <InfoIcon className="size-4" />
+                {intl.formatMessage({ id: "titleBar.menu.help.about" })}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {isDesktop ? (
+        <PreinstalledToolsDialog
+          open={preinstalledToolsOpen}
+          onOpenChange={setPreinstalledToolsOpen}
+        />
+      ) : null}
+    </>
   );
 }

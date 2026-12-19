@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  resolveCodingPlanUpgradeMockScenario,
   resetCodingPlanUpgradeMockServer,
   shouldPrepareCodingPlanUpgradeMockForBuild,
   startCodingPlanUpgradeMockServer,
@@ -13,6 +14,24 @@ describe("Coding Plan upgrade E2E mock server", () => {
   afterEach(async () => {
     await server?.stop();
     server = null;
+  });
+
+  it.each([
+    "background/conversation-session-activity-retention.test.ts",
+    "history/conversation-session-file-summary-cold-start.test.ts",
+    "projects/conversation-session-git-review-entry.test.ts",
+    "projects/conversation-session-virtual-project.test.ts",
+    "projects/conversation-session-virtual-project-mentions.test.ts",
+    "projects/conversation-session-virtual-project-mobile.test.ts",
+    "subagents/conversation-session-activity-subagent-retention.test.ts",
+  ])("isolates conversation control-plane requests for %s", async (spec) => {
+    for (const path of [spec, spec.replaceAll("/", "\\")]) {
+      const specs = [`./test/e2e/conversation-session/${path}`];
+      expect(resolveCodingPlanUpgradeMockScenario(specs)).toBe("webview-refresh-provider");
+      expect(shouldPrepareCodingPlanUpgradeMockForBuild(specs)).toBe(true);
+    }
+    server = await startCodingPlanUpgradeMockServer("webview-refresh-provider");
+    await resetCodingPlanUpgradeMockServer(server.baseUrl, "manual-claim-experience");
   });
 
   it("controls real upgrade HTML readiness and network failure", async () => {
