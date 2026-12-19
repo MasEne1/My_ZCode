@@ -2809,4 +2809,5 @@ exceptions:
       - packages/ui/src/sidebar-activity/SidebarBottomActivity.tsx
       - packages/ui/src/v4/ConversationBackgroundWorks.tsx
       - packages/ui/src/v4/OffPeakNewTaskEntry.tsx
+      - packages/server/src/stdioDeviceMid.ts
     reason: 合并上游 v3.14.3/v3.15.1（含 sync 至 v3.16.2）引入的新文件；其中一部分按分支隐私原则做了裁剪（遥测/ARMS、会话分享、营销触达、自动更新、品牌替换），目录结构与上游布局保持一致，整模块接管（bots、request-security-edition、web 远控等）留待单独的模块边界重构。
